@@ -3,6 +3,8 @@ package net.Indyuce.mmocore.gui;
 import io.lumine.mythic.lib.UtilityMethods;
 import io.lumine.mythic.lib.gui.Navigator;
 import io.lumine.mythic.lib.gui.editable.item.InventoryItem;
+import io.lumine.mythic.lib.manager.StatManager;
+import java.util.Locale;
 import net.Indyuce.mmocore.MMOCore;
 import net.Indyuce.mmocore.api.player.PlayerData;
 import net.Indyuce.mmocore.api.player.profess.ClassOption;
@@ -15,6 +17,10 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public class ClassSelect extends AbstractClassSelect {
+    private static final String[] STARTER_STATS = {
+        "MAX_HEALTH", "MAX_MANA", "MAX_STAMINA", "ATTACK_DAMAGE", "ARMOR", "MOVEMENT_SPEED"
+    };
+
     public ClassSelect() {
         super("class-select");
     }
@@ -40,27 +46,43 @@ public class ClassSelect extends AbstractClassSelect {
         }
 
         @Override
+        public io.lumine.mythic.lib.gui.editable.placeholder.Placeholders getPlaceholders(ProfessSelectionInventory inv, int n) {
+            var placeholders = super.getPlaceholders(inv, n);
+            for (String stat : STARTER_STATS) {
+                placeholders.register("start_" + stat.toLowerCase(Locale.ROOT),
+                    StatManager.format(stat, playerClass.calculateBaseStat(stat, 1, inv.playerData)));
+            }
+            return placeholders;
+        }
+
+        @Override
         public void onClick(@NotNull ProfessSelectionInventory inv, @NotNull InventoryClickEvent event) {
 
-            if (inv.profileCallback == null && inv.playerData.getClassPoints() < 1) {
-                Message.CANT_CHOOSE_NEW_CLASS.send(inv.playerData);
-                return;
-            }
-
-            if (playerClass.hasOption(ClassOption.NEEDS_PERMISSION) && !inv.getPlayer().hasPermission("mmocore.class." + playerClass.getId().toLowerCase())) {
-                Message.NO_PERMISSION_FOR_CLASS.send(inv.playerData);
-                return;
-            }
-
-            if (playerClass.equals(inv.playerData.getProfess())) {
-                Message.ALREADY_ON_CLASS.send(inv.playerData, "class", playerClass.getName());
-                return;
-            }
+            if (!canChoose(inv.playerData, playerClass, inv.profileCallback != null)) return;
 
             inv.getNavigator().unblockClosing();
             final PlayerClass playerClass = findDeepestSubclass(inv.playerData, this.playerClass);
             InventoryManager.CLASS_CONFIRM.get(UtilityMethods.kebabCase(playerClass.getId())).newInventory(inv, inv.profileCallback != null).open();
         }
+    }
+
+    static boolean canChoose(PlayerData data, PlayerClass playerClass, boolean initialProfile) {
+        if ("HUMAN".equalsIgnoreCase(playerClass.getId())) return false;
+        if (!initialProfile && data.getClassPoints() < 1) {
+            Message.CANT_CHOOSE_NEW_CLASS.send(data);
+            return false;
+        }
+
+        if (playerClass.hasOption(ClassOption.NEEDS_PERMISSION) && !data.getPlayer().hasPermission("mmocore.class." + playerClass.getId().toLowerCase())) {
+            Message.NO_PERMISSION_FOR_CLASS.send(data);
+            return false;
+        }
+
+        if (playerClass.equals(data.getProfess())) {
+            Message.ALREADY_ON_CLASS.send(data, "class", playerClass.getName());
+            return false;
+        }
+        return true;
     }
 
     public class ProfessSelectionInventory extends AbstractClassGeneratedInventory {
@@ -84,7 +106,7 @@ public class ClassSelect extends AbstractClassSelect {
      *             player was able to choose it in the class GUI, it should
      *             be at the bottom of the class tree.
      */
-    private PlayerClass findDeepestSubclass(PlayerData player, PlayerClass root) {
+    static PlayerClass findDeepestSubclass(PlayerData player, PlayerClass root) {
         for (String checkedName : player.getSavedClasses()) {
             PlayerClass checked = MMOCore.plugin.classManager.getOrThrow(checkedName);
             if (root.hasSubclass(checked))

@@ -7,6 +7,7 @@ import net.Indyuce.mmocore.api.player.PlayerData;
 import net.Indyuce.mmocore.api.util.MMOCoreUtils;
 import net.Indyuce.mmocore.command.Arguments;
 import net.Indyuce.mmocore.manager.InventoryManager;
+import net.Indyuce.mmocore.gui.StudioMMOMenus;
 import net.Indyuce.mmocore.util.Tasks;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.ConfigurationSection;
@@ -30,7 +31,10 @@ public class PlayerStatsCommand extends CommandTreeRoot {
         final var playerData = PlayerData.get(player);
         if (MMOCoreUtils.callLegacyCommandEvent(playerData, this)) return CommandResult.FAILURE;
 
-        Tasks.openInventory(player, () -> InventoryManager.PLAYER_STATS.newInventory(playerData));
+        Tasks.runEntity(player, () -> {
+            if (!StudioMMOMenus.show(playerData, StudioMMOMenus.View.STATS))
+                InventoryManager.PLAYER_STATS.newInventory(playerData).open();
+        });
         return CommandResult.SUCCESS;
     }
 }

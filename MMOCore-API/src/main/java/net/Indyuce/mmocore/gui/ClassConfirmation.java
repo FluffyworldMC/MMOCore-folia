@@ -108,27 +108,29 @@ public class ClassConfirmation extends AbstractClassSelect {
 
         @Override
         public void onClick(@NotNull ClassConfirmationInventory inv, @NotNull InventoryClickEvent event) {
-            PlayerChangeClassEvent called = new PlayerChangeClassEvent(inv.playerData, inv.profess, PlayerChangeClassEvent.Reason.GUI);
-            Bukkit.getPluginManager().callEvent(called);
-            if (called.isCancelled()) return;
-
+            if (!confirmClass(inv.playerData, inv.profess, inv.forceSetClass,
+                enableInitialMMOProfilesClassSelectSound || inv.profileCallback == null)) return;
             inv.getNavigator().unblockClosing();
-            inv.playerData.giveClassPoints(-1);
-            if (inv.forceSetClass) inv.playerData.setClass(inv.profess);
-            else
-                (inv.playerData.hasSavedClass(inv.profess) ? inv.playerData.getClassInfo(inv.profess)
-                        : new SavedClassInformation(MMOCore.plugin.playerDataManager.getDefaultData())).load(inv.profess, inv.playerData);
-
-            // Send message
-            if (enableInitialMMOProfilesClassSelectSound || inv.profileCallback == null) {
-                Message.CLASS_SELECT.send(inv.playerData, "class", inv.profess.getName());
-            }
 
             inv.getPlayer().closeInventory();
 
             // Call profile callback if necessary
             if (inv.profileCallback != null) inv.profileCallback.run();
         }
+    }
+
+    static boolean confirmClass(PlayerData data, PlayerClass profess, boolean forceSetClass, boolean sendMessage) {
+        PlayerChangeClassEvent event = new PlayerChangeClassEvent(data, profess, PlayerChangeClassEvent.Reason.GUI);
+        Bukkit.getPluginManager().callEvent(event);
+        if (event.isCancelled()) return false;
+
+        data.giveClassPoints(-1);
+        if (forceSetClass) data.setClass(profess);
+        else (data.hasSavedClass(profess) ? data.getClassInfo(profess)
+                : new SavedClassInformation(MMOCore.plugin.playerDataManager.getDefaultData())).load(profess, data);
+
+        if (sendMessage) Message.CLASS_SELECT.send(data, "class", profess.getName());
+        return true;
     }
 
     public class ClassConfirmationInventory extends AbstractClassGeneratedInventory {

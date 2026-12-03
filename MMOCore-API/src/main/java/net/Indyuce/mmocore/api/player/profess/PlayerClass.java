@@ -72,6 +72,7 @@ public class PlayerClass implements ExperienceObject, PreloadedObject {
     private final List<PassiveSkill> classScripts = new ArrayList<>();
     private final Map<String, ScalingFormula> stats = new HashMap<>();
     private final Map<String, ClassSkill> skills = new LinkedHashMap<>();
+    private final List<ClassSkill> configuredSkills = new ArrayList<>();
     private final List<Subclass> subclasses = new ArrayList<>();
     private final Map<PlayerResource, ResourceRegeneration> resourceHandlers = new HashMap<>();
 
@@ -183,11 +184,15 @@ public class PlayerClass implements ExperienceObject, PreloadedObject {
         // Class skills
         for (var registered : MythicLib.plugin.getSkills().getHandlers()) {
             final var key = registered.getId();
-            final var classSkill = config.contains("skills." + key)
+            final boolean configured = config.contains("skills." + key);
+            final var classSkill = configured
                     ? new ClassSkill(registered, config.getConfigurationSection("skills." + key))
                     : new ClassSkill(registered, 1, 1, false);
             skills.put(key, classSkill);
+            if (configured) configuredSkills.add(classSkill);
         }
+        configuredSkills.sort(Comparator.comparingInt(ClassSkill::getUnlockLevel)
+                .thenComparing(skill -> skill.getSkill().getId()));
 
         // Skill slots
         // Must load after class skills.
@@ -327,6 +332,11 @@ public class PlayerClass implements ExperienceObject, PreloadedObject {
     @NotNull
     public Collection<ClassSkill> getSkills() {
         return skills.values();
+    }
+
+    @NotNull
+    public List<ClassSkill> getConfiguredSkills() {
+        return Collections.unmodifiableList(configuredSkills);
     }
 
 

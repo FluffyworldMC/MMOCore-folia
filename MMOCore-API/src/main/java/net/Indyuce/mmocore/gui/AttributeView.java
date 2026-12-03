@@ -53,22 +53,7 @@ public class AttributeView extends EditableInventory {
 
         @Override
         public void onClick(@NotNull AttrInventory inv, @NotNull InventoryClickEvent event) {
-            int spent = inv.playerData.getAttributes().countPoints();
-            if (spent < 1) {
-                Message.ATTRIBUTE_NO_POINTS_SPENT.send(inv.playerData);
-                return;
-            }
-
-            if (inv.playerData.getAttributeReallocationPoints() < 1) {
-                Message.ATTRIBUTE_MISSING_REALLOCATION_POINT.send(inv.playerData);
-                return;
-            }
-
-            inv.playerData.getAttributes().getInstances().forEach(ins -> ins.setBase(0));
-            inv.playerData.giveAttributePoints(spent);
-            inv.playerData.giveAttributeReallocationPoints(-1);
-            Message.ATTRIBUTE_POINTS_REALLOCATED.send(inv.playerData, "points", inv.playerData.getAttributePoints());
-            inv.open();
+            if (reallocate(inv.playerData)) inv.open();
         }
     }
 
@@ -112,39 +97,61 @@ public class AttributeView extends EditableInventory {
         @Override
         public void onClick(@NotNull AttrInventory inv, @NotNull InventoryClickEvent event) {
 
-            if (inv.playerData.getAttributePoints() < 1) {
-                Message.ATTRIBUTE_MISSING_POINT.send(inv.playerData);
-                return;
-            }
-
-            var ins = inv.playerData.getAttributes().getInstance(attribute);
-            if (attribute.hasMax() && ins.getBase() >= attribute.getMax()) {
-                Message.ATTRIBUTE_MAX_POINTS_HIT.send(inv.playerData);
-                return;
-            }
-
-            // Amount of points spent
-            final boolean shiftClick = event.getClick().isShiftClick();
-            int pointsSpent = shiftClick ? shiftCost : 1;
-            if (attribute.hasMax()) pointsSpent = Math.min(pointsSpent, attribute.getMax() - ins.getBase());
-
-            if (shiftClick && inv.playerData.getAttributePoints() < pointsSpent) {
-                Message.ATTRIBUTE_MISSING_POINT_SHIFT.send(inv.playerData, "shift_points", pointsSpent);
-                return;
-            }
-
-            ins.addBase(pointsSpent);
-            inv.playerData.giveAttributePoints(-pointsSpent);
-
-            // Apply exp table as many times as required
-            while (pointsSpent-- > 0)
-                attribute.updateAdvancement(inv.playerData, ins.getBase());
-
-            Message.ATTRIBUTE_LEVEL_UP.send(inv.playerData, "attribute", attribute.getName(), "level", ins.getBase());
-            var calledEvent = new PlayerAttributeUseEvent(inv.playerData, attribute);
-            Bukkit.getServer().getPluginManager().callEvent(calledEvent);
-            inv.open();
+            if (allocate(inv.playerData, attribute, shiftCost, event.getClick().isShiftClick())) inv.open();
         }
+    }
+
+    static boolean reallocate(PlayerData data) {
+        int spent = data.getAttributes().countPoints();
+        if (spent < 1) {
+            Message.ATTRIBUTE_NO_POINTS_SPENT.send(data);
+            return false;
+        }
+
+        if (data.getAttributeReallocationPoints() < 1) {
+            Message.ATTRIBUTE_MISSING_REALLOCATION_POINT.send(data);
+            return false;
+        }
+
+        data.getAttributes().getInstances().forEach(ins -> ins.setBase(0));
+        data.giveAttributePoints(spent);
+        data.giveAttributeReallocationPoints(-1);
+        Message.ATTRIBUTE_POINTS_REALLOCATED.send(data, "points", data.getAttributePoints());
+        return true;
+    }
+
+    static boolean allocate(PlayerData data, PlayerAttribute attribute, int shiftCost, boolean shiftClick) {
+        if (data.getAttributePoints() < 1) {
+            Message.ATTRIBUTE_MISSING_POINT.send(data);
+            return false;
+        }
+
+        var ins = data.getAttributes().getInstance(attribute);
+        if (attribute.hasMax() && ins.getBase() >= attribute.getMax()) {
+            Message.ATTRIBUTE_MAX_POINTS_HIT.send(data);
+            return false;
+        }
+
+        // Amount of points spent
+        int pointsSpent = shiftClick ? shiftCost : 1;
+        if (attribute.hasMax()) pointsSpent = Math.min(pointsSpent, attribute.getMax() - ins.getBase());
+
+        if (shiftClick && data.getAttributePoints() < pointsSpent) {
+            Message.ATTRIBUTE_MISSING_POINT_SHIFT.send(data, "shift_points", pointsSpent);
+            return false;
+        }
+
+        ins.addBase(pointsSpent);
+        data.giveAttributePoints(-pointsSpent);
+
+        // Apply exp table as many times as required
+        while (pointsSpent-- > 0)
+            attribute.updateAdvancement(data, ins.getBase());
+
+        Message.ATTRIBUTE_LEVEL_UP.send(data, "attribute", attribute.getName(), "level", ins.getBase());
+        var calledEvent = new PlayerAttributeUseEvent(data, attribute);
+        Bukkit.getServer().getPluginManager().callEvent(calledEvent);
+        return true;
     }
 
     public class AttrInventory extends GeneratedInventory {

@@ -134,6 +134,13 @@
     </dependencyManagement>
 
     <dependencies>
+        <dependency>
+            <groupId>ai.resourcepack</groupId>
+            <artifactId>dialog-engine</artifactId>
+            <version>0.8.3</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/../../dialog-engine/build/libs/dialog-engine-0.8.3.jar</systemPath>
+        </dependency>
 
         <dependency>
             <groupId>org.junit.jupiter</groupId>

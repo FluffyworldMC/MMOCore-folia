@@ -258,10 +258,12 @@ public class MMOCore extends MMOPlugin {
 
         // Init commands
         BuiltinCommand.initializeAll(this, MMOCoreCommands.class);
+        net.Indyuce.mmocore.gui.StudioMMOMenus.initialize(this);
     }
 
     @Override
     public void onDisable() {
+        net.Indyuce.mmocore.gui.StudioMMOMenus.shutdown();
 
         // Save guild info
         for (Guild guild : nativeGuildManager.getAll())

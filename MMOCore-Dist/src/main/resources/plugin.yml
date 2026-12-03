@@ -6,7 +6,7 @@ description: ${project.description}
 loadbefore: [ MMOItems,MythicDungeons ]
 depend: [ MythicLib ]
 # Multiverse-Core otherwise waypoint problem
-softdepend: [ Vault,MythicMobs,MMOProfiles,PlaceholderAPI,Residence,Citizens,ProtocolLib,OBTeam,FactionsBridge,Multiverse-Core ]
+softdepend: [ Vault,MythicMobs,MMOProfiles,PlaceholderAPI,Residence,Citizens,ProtocolLib,OBTeam,FactionsBridge,Multiverse-Core,DialogEngine ]
 api-version: 1.14
 folia-supported: true
 website: www.phoenixdevt.fr
