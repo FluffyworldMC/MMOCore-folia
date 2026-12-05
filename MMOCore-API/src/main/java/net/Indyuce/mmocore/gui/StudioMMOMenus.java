@@ -11,6 +11,7 @@ import net.Indyuce.mmocore.MMOCore;
 import net.Indyuce.mmocore.api.player.PlayerData;
 import net.Indyuce.mmocore.api.player.profess.ClassOption;
 import net.Indyuce.mmocore.api.player.profess.PlayerClass;
+import net.Indyuce.mmocore.manager.InventoryManager;
 import net.Indyuce.mmocore.skill.ClassSkill;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
@@ -79,7 +80,9 @@ public final class StudioMMOMenus implements Listener {
         new Attribute("health", Material.GOLDEN_APPLE),
         new Attribute("mana", Material.LAPIS_LAZULI),
         new Attribute("critical-chance", Material.SPECTRAL_ARROW),
-        new Attribute("critical-damage", Material.NETHERITE_SWORD));
+        new Attribute("critical-damage", Material.NETHERITE_SWORD),
+        new Attribute("speed", Material.SUGAR),
+        new Attribute("additional", Material.EXPERIENCE_BOTTLE));
     private static final List<Stat> STATS = List.of(
         new Stat("MAX_HEALTH"), new Stat("MAX_MANA"),
         new Stat("ATTACK_DAMAGE"), new Stat("DEFENSE"),
@@ -283,6 +286,8 @@ public final class StudioMMOMenus implements Listener {
         values.put("mc_spent", String.valueOf(spent));
         flag(values, "mc_can_reset", spent > 0 && data.getAttributeReallocationPoints() > 0);
         flag(values, "mc_reset_pending", screen.resetPending);
+        AttributeView attributeView = InventoryManager.ATTRIBUTE_VIEW;
+        var inventory = attributeView.getItems().isEmpty() ? null : attributeView.newInventory(data);
         for (int index = 0; index < ATTRIBUTES.size(); index++) {
             Attribute definition = ATTRIBUTES.get(index);
             String key = attributeKey(definition.id);
@@ -301,6 +306,12 @@ public final class StudioMMOMenus implements Listener {
             flag(values, progressKey + "_has_max", attr.hasMax());
             flag(values, key + "_can_add", data.getAttributePoints() > 0
                 && (!attr.hasMax() || spentPoints < attr.getMax()));
+            ItemStack configuredIcon = inventory == null ? null : inventory.getAttributeIcon(attr);
+            if (configuredIcon != null) {
+                putIcon(screen, key, configuredIcon);
+                continue;
+            }
+
             List<String> lore = new ArrayList<>();
             lore.add(ChatColor.GRAY + "Total attribute level: " + ChatColor.WHITE + instance.getTotal());
             attr.getBuffs().forEach(buff -> lore.add(ChatColor.GRAY + pretty(buff.getTargetStat()) + ": "

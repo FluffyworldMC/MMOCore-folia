@@ -15,6 +15,7 @@ import net.Indyuce.mmocore.player.Message;
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -161,6 +162,17 @@ public class AttributeView extends EditableInventory {
             super(new Navigator(playerData.getMMOPlayerData()), AttributeView.this);
 
             this.playerData = playerData;
+        }
+
+        @Nullable ItemStack getAttributeIcon(PlayerAttribute attribute) {
+            for (InventoryItem<?> item : getEditable().getItems()) {
+                if (!(item instanceof AttributeItem)) continue;
+                AttributeItem configured = (AttributeItem) item;
+                if (configured.attribute == attribute) {
+                    return configured.getDisplayedItem(this, 0);
+                }
+            }
+            return null;
         }
     }
 }
