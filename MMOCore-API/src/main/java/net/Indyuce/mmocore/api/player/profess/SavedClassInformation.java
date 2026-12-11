@@ -304,14 +304,13 @@ public class SavedClassInformation implements ClassDataContainer {
         // TODO check all classes instead?
         // big hypothesis => last class is always the one with the highest progression
         @Nullable SavedClassInformation lastClassPlayed = null;
-        final boolean independentSQL = MMOCore.plugin.playerDataManager.getDatabase() instanceof SQLDatabaseImpl;
-        final boolean shareProgress = changingClass && !independentSQL;
+        final boolean sqlBacked = MMOCore.plugin.playerDataManager.getDatabase() instanceof SQLDatabaseImpl;
 
         /*
-         * Saves current class info inside a SavedClassInformation, only
-         * if the class is a real class and not the default one.
+         * SQL stores every outgoing class. Other backends respect the
+         * save-default-class-info setting for the default class.
          */
-        if (changingClass && (independentSQL || !player.getProfess().hasOption(ClassOption.DEFAULT) || MMOCore.plugin.configManager.saveDefaultClassInfo))
+        if (changingClass && (sqlBacked || !player.getProfess().hasOption(ClassOption.DEFAULT) || MMOCore.plugin.configManager.saveDefaultClassInfo))
             player.applyClassInfo(player.getProfess(), lastClassPlayed = new SavedClassInformation(player));
 
         ///////////////////////////////////////////////
@@ -332,22 +331,22 @@ public class SavedClassInformation implements ClassDataContainer {
         ///////////////////////////////////////////////
 
         final var conf = MMOCore.plugin.configManager;
-        final var targetLevel = shareProgress && lastClassPlayed != null && conf.shareExp
+        final var targetLevel = lastClassPlayed != null && conf.shareExp
                 ? lastClassPlayed.level
                 : level;
-        final var targetExp = shareProgress && lastClassPlayed != null && conf.shareExp
+        final var targetExp = lastClassPlayed != null && conf.shareExp
                 ? lastClassPlayed.experience
                 : experience;
-        final var targetSkillPoints = shareProgress && lastClassPlayed != null && conf.shareSkillPts
+        final var targetSkillPoints = lastClassPlayed != null && conf.shareSkillPts
                 ? lastClassPlayed.skillPoints + lastClassPlayed.countSpentSkillPoints() - this.countSpentSkillPoints()
                 : this.skillPoints;
-        final var targetAttributePoints = shareProgress && lastClassPlayed != null && conf.shareAttributePts
+        final var targetAttributePoints = lastClassPlayed != null && conf.shareAttributePts
                 ? lastClassPlayed.attributePoints + lastClassPlayed.countSpentAttributePoints() - this.countSpentAttributePoints()
                 : this.attributePoints;
-        final var targetSkillReallocationPoints = shareProgress && lastClassPlayed != null && conf.shareSkillReallocPts
+        final var targetSkillReallocationPoints = lastClassPlayed != null && conf.shareSkillReallocPts
                 ? lastClassPlayed.skillReallocationPoints
                 : this.skillReallocationPoints;
-        final var targetAttributeReallocationPoints = shareProgress && lastClassPlayed != null && conf.shareAttributeReallocPts
+        final var targetAttributeReallocationPoints = lastClassPlayed != null && conf.shareAttributeReallocPts
                 ? lastClassPlayed.attributeReallocationPoints
                 : this.attributeReallocationPoints;
 
@@ -400,7 +399,7 @@ public class SavedClassInformation implements ClassDataContainer {
         player.loadResources(health, mana, stamina, stellium);
         player.applyTemporaryTriggers();
         player.getStats().updateStats();
-        if (changingClass && independentSQL && player.isSessionReady())
+        if (changingClass && sqlBacked && player.isSessionReady())
             MMOCore.plugin.playerDataManager.saveData(player, SessionUpdateReason.AUTOSAVE);
     }
 
